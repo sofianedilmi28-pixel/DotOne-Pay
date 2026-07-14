@@ -3,13 +3,30 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DotOne Pay API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: users
+    description: User profile and account
+  - name: wallets
+    description: Multi-currency wallet management
+  - name: transactions
+    description: Money transfers and transaction history
+  - name: crypto
+    description: Cryptocurrency holdings and market data
+  - name: cards
+    description: Virtual card management
+  - name: payments
+    description: Payment history
+  - name: kyc
+    description: KYC verification
+  - name: dashboard
+    description: Dashboard aggregates
+
 paths:
   /healthz:
     get:
@@ -24,6 +41,493 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── Users ───────────────────────────────────────────────────────────────────
+  /users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # ─── Dashboard ───────────────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get aggregated dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  # ─── Wallets ─────────────────────────────────────────────────────────────────
+  /wallets:
+    get:
+      operationId: getWallets
+      tags: [wallets]
+      summary: List all wallets
+      responses:
+        "200":
+          description: List of wallets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Wallet"
+    post:
+      operationId: createWallet
+      tags: [wallets]
+      summary: Create a new wallet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WalletInput"
+      responses:
+        "201":
+          description: Created wallet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+
+  /wallets/exchange-rates:
+    get:
+      operationId: getExchangeRates
+      tags: [wallets]
+      summary: Get live exchange rates for supported currencies
+      responses:
+        "200":
+          description: Exchange rates keyed by currency code
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExchangeRates"
+
+  /wallets/{id}:
+    get:
+      operationId: getWallet
+      tags: [wallets]
+      summary: Get a wallet by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Wallet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateWallet
+      tags: [wallets]
+      summary: Update wallet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WalletUpdate"
+      responses:
+        "200":
+          description: Updated wallet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Wallet"
+    delete:
+      operationId: deleteWallet
+      tags: [wallets]
+      summary: Delete a wallet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── Transactions ─────────────────────────────────────────────────────────────
+  /transactions:
+    get:
+      operationId: getTransactions
+      tags: [transactions]
+      summary: List transactions with optional filters
+      parameters:
+        - name: walletId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create a new transaction (send money)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionInput"
+      responses:
+        "201":
+          description: Created transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/activity:
+    get:
+      operationId: getActivityFeed
+      tags: [transactions]
+      summary: Get recent activity feed across all wallets
+      responses:
+        "200":
+          description: Activity feed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /transactions/{id}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get a transaction by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Not found
+
+  # ─── Crypto ───────────────────────────────────────────────────────────────────
+  /crypto/holdings:
+    get:
+      operationId: getCryptoHoldings
+      tags: [crypto]
+      summary: List all crypto holdings
+      responses:
+        "200":
+          description: Crypto holdings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CryptoHolding"
+    post:
+      operationId: buyCrypto
+      tags: [crypto]
+      summary: Buy cryptocurrency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CryptoPurchaseInput"
+      responses:
+        "201":
+          description: Updated holding after purchase
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CryptoHolding"
+
+  /crypto/market:
+    get:
+      operationId: getCryptoMarket
+      tags: [crypto]
+      summary: Get market overview for supported cryptocurrencies
+      responses:
+        "200":
+          description: Market data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CryptoMarketItem"
+
+  /crypto/holdings/{id}:
+    get:
+      operationId: getCryptoHolding
+      tags: [crypto]
+      summary: Get a specific crypto holding
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Crypto holding
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CryptoHolding"
+        "404":
+          description: Not found
+    delete:
+      operationId: sellCrypto
+      tags: [crypto]
+      summary: Sell / liquidate a crypto holding
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Sold
+
+  # ─── Virtual Cards ────────────────────────────────────────────────────────────
+  /cards:
+    get:
+      operationId: getCards
+      tags: [cards]
+      summary: List all virtual cards
+      responses:
+        "200":
+          description: Virtual cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VirtualCard"
+    post:
+      operationId: createCard
+      tags: [cards]
+      summary: Issue a new virtual card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardInput"
+      responses:
+        "201":
+          description: Created card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualCard"
+
+  /cards/{id}:
+    get:
+      operationId: getCard
+      tags: [cards]
+      summary: Get a virtual card by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Virtual card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualCard"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateCard
+      tags: [cards]
+      summary: Update virtual card (freeze/unfreeze, rename, spend limit)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardUpdate"
+      responses:
+        "200":
+          description: Updated card
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VirtualCard"
+    delete:
+      operationId: deleteCard
+      tags: [cards]
+      summary: Cancel a virtual card
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Cancelled
+
+  # ─── Payments ─────────────────────────────────────────────────────────────────
+  /payments:
+    get:
+      operationId: getPayments
+      tags: [payments]
+      summary: List all card payments
+      parameters:
+        - name: cardId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Payment list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      tags: [payments]
+      summary: Get a payment by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Payment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Payment"
+        "404":
+          description: Not found
+
+  # ─── KYC ──────────────────────────────────────────────────────────────────────
+  /kyc/status:
+    get:
+      operationId: getKycStatus
+      tags: [kyc]
+      summary: Get KYC verification status
+      responses:
+        "200":
+          description: KYC status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycStatus"
+
+  /kyc/submit:
+    post:
+      operationId: submitKyc
+      tags: [kyc]
+      summary: Submit KYC verification data
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KycInput"
+      responses:
+        "200":
+          description: KYC submission result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KycStatus"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +535,376 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    # ── User ────────────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, email, fullName, kycStatus, createdAt]
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+        fullName:
+          type: string
+        avatar:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        country:
+          type: ["string", "null"]
+        kycStatus:
+          type: string
+          enum: [pending, submitted, verified, rejected]
+        createdAt:
+          type: string
+
+    UserUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        phone:
+          type: string
+        country:
+          type: string
+        avatar:
+          type: string
+
+    # ── Dashboard ───────────────────────────────────────────────────────────────
+    DashboardSummary:
+      type: object
+      required:
+        - totalBalanceUsd
+        - totalCryptoValueUsd
+        - totalSpentThisMonth
+        - activeCards
+        - walletCount
+        - recentTransactions
+        - cryptoPortfolioChange24h
+      properties:
+        totalBalanceUsd:
+          type: number
+        totalCryptoValueUsd:
+          type: number
+        totalSpentThisMonth:
+          type: number
+        activeCards:
+          type: integer
+        walletCount:
+          type: integer
+        cryptoPortfolioChange24h:
+          type: number
+        recentTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+
+    # ── Wallets ─────────────────────────────────────────────────────────────────
+    Wallet:
+      type: object
+      required: [id, name, currency, balance, isPrimary, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        currency:
+          type: string
+        balance:
+          type: number
+        isPrimary:
+          type: boolean
+        color:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    WalletInput:
+      type: object
+      required: [name, currency]
+      properties:
+        name:
+          type: string
+        currency:
+          type: string
+        color:
+          type: string
+        initialBalance:
+          type: number
+
+    WalletUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        isPrimary:
+          type: boolean
+        color:
+          type: string
+
+    ExchangeRates:
+      type: object
+      required: [base, rates, updatedAt]
+      properties:
+        base:
+          type: string
+        rates:
+          type: object
+          additionalProperties:
+            type: number
+        updatedAt:
+          type: string
+
+    # ── Transactions ─────────────────────────────────────────────────────────────
+    Transaction:
+      type: object
+      required: [id, type, amount, currency, status, description, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [send, receive, exchange, crypto_buy, crypto_sell, card_payment, topup]
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [pending, completed, failed, cancelled]
+        description:
+          type: string
+        fromWalletId:
+          type: ["integer", "null"]
+        toWalletId:
+          type: ["integer", "null"]
+        recipientName:
+          type: ["string", "null"]
+        recipientEmail:
+          type: ["string", "null"]
+        fee:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+
+    TransactionInput:
+      type: object
+      required: [type, amount, currency, description]
+      properties:
+        type:
+          type: string
+          enum: [send, exchange, topup]
+        amount:
+          type: number
+        currency:
+          type: string
+        description:
+          type: string
+        fromWalletId:
+          type: ["integer", "null"]
+        toWalletId:
+          type: ["integer", "null"]
+        recipientName:
+          type: ["string", "null"]
+        recipientEmail:
+          type: ["string", "null"]
+
+    ActivityItem:
+      type: object
+      required: [id, type, title, amount, currency, status, createdAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: ["string", "null"]
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+        icon:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    # ── Crypto ───────────────────────────────────────────────────────────────────
+    CryptoHolding:
+      type: object
+      required: [id, symbol, name, amount, avgBuyPrice, currentPrice, valueUsd, change24h, createdAt]
+      properties:
+        id:
+          type: integer
+        symbol:
+          type: string
+        name:
+          type: string
+        amount:
+          type: number
+        avgBuyPrice:
+          type: number
+        currentPrice:
+          type: number
+        valueUsd:
+          type: number
+        change24h:
+          type: number
+        logoUrl:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    CryptoPurchaseInput:
+      type: object
+      required: [symbol, amountUsd, fromWalletId]
+      properties:
+        symbol:
+          type: string
+        amountUsd:
+          type: number
+        fromWalletId:
+          type: integer
+
+    CryptoMarketItem:
+      type: object
+      required: [symbol, name, currentPrice, change24h, marketCapUsd, volume24hUsd]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        currentPrice:
+          type: number
+        change24h:
+          type: number
+        marketCapUsd:
+          type: number
+        volume24hUsd:
+          type: number
+        logoUrl:
+          type: ["string", "null"]
+
+    # ── Virtual Cards ─────────────────────────────────────────────────────────────
+    VirtualCard:
+      type: object
+      required: [id, label, last4, network, status, spendLimitMonthly, spentThisMonth, expiryMonth, expiryYear, createdAt]
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        last4:
+          type: string
+        network:
+          type: string
+          enum: [visa, mastercard]
+        status:
+          type: string
+          enum: [active, frozen, cancelled]
+        color:
+          type: ["string", "null"]
+        walletId:
+          type: ["integer", "null"]
+        spendLimitMonthly:
+          type: ["number", "null"]
+        spentThisMonth:
+          type: number
+        expiryMonth:
+          type: integer
+        expiryYear:
+          type: integer
+        createdAt:
+          type: string
+
+    CardInput:
+      type: object
+      required: [label, network]
+      properties:
+        label:
+          type: string
+        network:
+          type: string
+          enum: [visa, mastercard]
+        walletId:
+          type: ["integer", "null"]
+        spendLimitMonthly:
+          type: ["number", "null"]
+        color:
+          type: string
+
+    CardUpdate:
+      type: object
+      properties:
+        label:
+          type: string
+        status:
+          type: string
+          enum: [active, frozen]
+        spendLimitMonthly:
+          type: ["number", "null"]
+        color:
+          type: string
+        walletId:
+          type: ["integer", "null"]
+
+    # ── Payments ──────────────────────────────────────────────────────────────────
+    Payment:
+      type: object
+      required: [id, amount, currency, merchant, status, cardId, createdAt]
+      properties:
+        id:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+        merchant:
+          type: string
+        merchantCategory:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [approved, declined, pending, refunded]
+        cardId:
+          type: integer
+        createdAt:
+          type: string
+
+    # ── KYC ───────────────────────────────────────────────────────────────────────
+    KycStatus:
+      type: object
+      required: [status, updatedAt]
+      properties:
+        status:
+          type: string
+          enum: [pending, submitted, verified, rejected]
+        rejectionReason:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+
+    KycInput:
+      type: object
+      required: [firstName, lastName, dateOfBirth, documentType, documentNumber, country]
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        documentType:
+          type: string
+          enum: [passport, national_id, drivers_license]
+        documentNumber:
+          type: string
+        country:
+          type: string
+        address:
+          type: string

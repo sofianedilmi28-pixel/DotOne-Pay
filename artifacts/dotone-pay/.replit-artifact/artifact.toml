@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "DotOne Pay"
+version = "1.0.0"
+id = "artifacts/dotone-pay"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24777
+
+[services.development]
+run = "pnpm --filter @workspace/dotone-pay run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/dotone-pay", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/dotone-pay/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24777"
+BASE_PATH = "/"
