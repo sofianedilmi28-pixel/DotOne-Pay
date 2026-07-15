@@ -10,6 +10,8 @@ export const usersTable = pgTable("users", {
   phone: text("phone"),
   country: text("country"),
   kycStatus: text("kyc_status").notNull().default("pending"),
+  /** Striga userId — populated once the user has been onboarded to Striga */
+  strigaUserId: text("striga_user_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

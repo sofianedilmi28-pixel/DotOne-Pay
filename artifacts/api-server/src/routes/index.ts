@@ -7,6 +7,7 @@ import cryptoRouter from "./crypto";
 import cardsRouter from "./cards";
 import kycRouter from "./kyc";
 import dashboardRouter from "./dashboard";
+import strigaRouter from "./striga";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(cryptoRouter);
 router.use(cardsRouter);
 router.use(kycRouter);
 router.use(dashboardRouter);
+router.use(strigaRouter);
 
 export default router;

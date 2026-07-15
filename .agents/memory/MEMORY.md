@@ -1,0 +1,1 @@
+- [Striga HMAC Auth](striga-hmac-auth.md) — confirmed signing: update(ts,method,path,md5hex(body)); key=raw secret string; /ping verified
