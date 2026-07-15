@@ -10,6 +10,10 @@ export const walletsTable = pgTable("wallets", {
   balance: numeric("balance", { precision: 20, scale: 8 }).notNull().default("0"),
   isPrimary: boolean("is_primary").notNull().default(false),
   color: text("color"),
+  /** Striga walletId — the parent wallet containing this account */
+  strigaWalletId: text("striga_wallet_id"),
+  /** Striga accountId — the specific currency account within a wallet */
+  strigaAccountId: text("striga_account_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

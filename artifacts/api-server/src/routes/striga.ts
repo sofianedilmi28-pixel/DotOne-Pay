@@ -32,6 +32,18 @@ function handleStrigaError(err: unknown, res: Parameters<typeof router.get>[1] e
 
 // ─── Ping ─────────────────────────────────────────────────────────────────────
 
+/**
+ * GET /api/striga/config
+ * Returns public Striga config for the frontend (UI secret for card PAN widget, app ID).
+ * The UI secret is safe to expose to the browser — it's designed for client-side use.
+ */
+router.get("/striga/config", (_req, res) => {
+  return res.json({
+    uiSecret: process.env.STRIGA_UI_SECRET ?? "",
+    appId: process.env.STRIGA_APP_ID ?? "",
+  });
+});
+
 /** GET /api/striga/ping — verify Striga auth is working */
 router.get("/striga/ping", async (_req, res) => {
   try {

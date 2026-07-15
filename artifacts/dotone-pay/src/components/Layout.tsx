@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { LayoutDashboard, Wallet, SendHorizontal, History, Bitcoin, CreditCard, Settings, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { OnboardingBanner } from "./OnboardingBanner";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -32,7 +33,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </div>
           </Link>
         </div>
-        
+
         <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
           {NAV_ITEMS.map((item) => {
             const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
@@ -46,7 +47,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   {item.label}
                 </div>
               </Link>
-            )
+            );
           })}
         </nav>
 
@@ -70,8 +71,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 pl-64">
-        <div className="max-w-6xl mx-auto p-8">
+      <main className="flex-1 pl-64 flex flex-col">
+        <OnboardingBanner />
+        <div className="max-w-6xl mx-auto w-full p-8">
           {children}
         </div>
       </main>

@@ -15,6 +15,8 @@ export const virtualCardsTable = pgTable("virtual_cards", {
   spentThisMonth: numeric("spent_this_month", { precision: 20, scale: 2 }).notNull().default("0"),
   expiryMonth: integer("expiry_month").notNull(),
   expiryYear: integer("expiry_year").notNull(),
+  /** Striga cardId — populated when the card is issued through Striga */
+  strigaCardId: text("striga_card_id"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
