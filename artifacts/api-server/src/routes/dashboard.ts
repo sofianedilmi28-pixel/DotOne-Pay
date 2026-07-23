@@ -22,12 +22,13 @@ const CRYPTO_CHANGES: Record<string, number> = {
 
 router.get("/dashboard/summary", async (req, res) => {
   try {
+    const uid = req.userId;
     const [wallets, holdings, cards, recentTxs, allTxs] = await Promise.all([
-      db.select().from(walletsTable).where(eq(walletsTable.userId, 1)),
-      db.select().from(cryptoHoldingsTable).where(eq(cryptoHoldingsTable.userId, 1)),
-      db.select().from(virtualCardsTable).where(eq(virtualCardsTable.userId, 1)),
-      db.select().from(transactionsTable).where(eq(transactionsTable.userId, 1)).orderBy(desc(transactionsTable.createdAt)).limit(5),
-      db.select().from(transactionsTable).where(eq(transactionsTable.userId, 1)),
+      db.select().from(walletsTable).where(eq(walletsTable.userId, uid)),
+      db.select().from(cryptoHoldingsTable).where(eq(cryptoHoldingsTable.userId, uid)),
+      db.select().from(virtualCardsTable).where(eq(virtualCardsTable.userId, uid)),
+      db.select().from(transactionsTable).where(eq(transactionsTable.userId, uid)).orderBy(desc(transactionsTable.createdAt)).limit(5),
+      db.select().from(transactionsTable).where(eq(transactionsTable.userId, uid)),
     ]);
 
     const totalBalanceUsd = wallets.reduce((sum, w) => {

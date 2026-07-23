@@ -2,6 +2,7 @@ import { Router } from "express";
 import { db } from "@workspace/db";
 import { transactionsTable, walletsTable } from "@workspace/db";
 import { eq, and, desc, sql } from "drizzle-orm";
+import { audit } from "../services/audit";
 
 const router = Router();
 
@@ -35,7 +36,7 @@ function formatTx(t: typeof transactionsTable.$inferSelect) {
 router.get("/transactions", async (req, res) => {
   try {
     const { walletId, type, status, limit } = req.query;
-    const conditions = [eq(transactionsTable.userId, 1)];
+    const conditions = [eq(transactionsTable.userId, req.userId)];
     if (walletId) conditions.push(eq(transactionsTable.fromWalletId, parseInt(walletId as string)));
     if (type) conditions.push(eq(transactionsTable.type, type as string));
     if (status) conditions.push(eq(transactionsTable.status, status as string));
@@ -58,12 +59,29 @@ router.post("/transactions", async (req, res) => {
   try {
     const { type, amount, currency, description, fromWalletId, toWalletId, recipientName, recipientEmail } = req.body;
 
-    if (fromWalletId) {
-      await db.update(walletsTable).set({ balance: sql`balance - ${amount}` }).where(eq(walletsTable.id, fromWalletId));
+    if (!type || !amount || !currency || !description) {
+      return res.status(400).json({ error: "type, amount, currency, and description are required" });
     }
 
+    // Validate wallet ownership if provided
+    if (fromWalletId) {
+      const [wallet] = await db.select().from(walletsTable)
+        .where(and(eq(walletsTable.id, fromWalletId), eq(walletsTable.userId, req.userId)));
+      if (!wallet) return res.status(404).json({ error: "Source wallet not found" });
+
+      const currentBalance = parseFloat(wallet.balance as string);
+      if (currentBalance < parseFloat(amount)) {
+        return res.status(422).json({ error: "Insufficient balance" });
+      }
+
+      await db.update(walletsTable)
+        .set({ balance: sql`balance - ${amount}` })
+        .where(eq(walletsTable.id, fromWalletId));
+    }
+
+    const fee = String(parseFloat(amount) * 0.005);
     const [tx] = await db.insert(transactionsTable).values({
-      userId: 1,
+      userId: req.userId,
       type,
       amount: String(amount),
       currency,
@@ -73,8 +91,18 @@ router.post("/transactions", async (req, res) => {
       toWalletId: toWalletId ?? null,
       recipientName: recipientName ?? null,
       recipientEmail: recipientEmail ?? null,
-      fee: String(parseFloat(amount) * 0.005),
+      fee,
     }).returning();
+
+    if (type === "send" || type === "transfer") {
+      await audit(req.userId, {
+        action: "TRANSFER_INITIATED",
+        entity: "transaction",
+        entityId: tx.id,
+        req,
+        metadata: { amount, currency, recipientName, recipientEmail },
+      });
+    }
 
     return res.status(201).json(formatTx(tx));
   } catch (err) {
@@ -88,7 +116,7 @@ router.get("/transactions/activity", async (req, res) => {
     const txs = await db
       .select()
       .from(transactionsTable)
-      .where(eq(transactionsTable.userId, 1))
+      .where(eq(transactionsTable.userId, req.userId))
       .orderBy(desc(transactionsTable.createdAt))
       .limit(20);
 
@@ -112,7 +140,8 @@ router.get("/transactions/activity", async (req, res) => {
 router.get("/transactions/:id", async (req, res) => {
   try {
     const id = parseInt(req.params.id);
-    const [tx] = await db.select().from(transactionsTable).where(and(eq(transactionsTable.id, id), eq(transactionsTable.userId, 1)));
+    const [tx] = await db.select().from(transactionsTable)
+      .where(and(eq(transactionsTable.id, id), eq(transactionsTable.userId, req.userId)));
     if (!tx) return res.status(404).json({ error: "Transaction not found" });
     return res.json(formatTx(tx));
   } catch (err) {

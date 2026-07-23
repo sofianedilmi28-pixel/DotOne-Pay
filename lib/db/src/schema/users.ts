@@ -12,6 +12,10 @@ export const usersTable = pgTable("users", {
   kycStatus: text("kyc_status").notNull().default("pending"),
   /** Striga userId — populated once the user has been onboarded to Striga */
   strigaUserId: text("striga_user_id"),
+  /** Bcrypt-hashed password */
+  passwordHash: text("password_hash"),
+  /** Role: 'user' | 'admin' */
+  role: text("role").notNull().default("user"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
